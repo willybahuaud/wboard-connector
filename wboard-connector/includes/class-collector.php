@@ -130,6 +130,10 @@ class WBoard_Connector_Collector {
 					? $all_plugins[ $plugin_file ]['Version']
 					: '';
 
+				if ( ! $this->is_real_update( $current_version, $plugin_data->new_version ) ) {
+					continue;
+				}
+
 				$updates[] = array(
 					'type'            => 'plugin',
 					'slug'            => $plugin_data->slug,
@@ -156,6 +160,10 @@ class WBoard_Connector_Collector {
 			foreach ( $theme_updates->response as $theme_slug => $theme_data ) {
 				$theme = wp_get_theme( $theme_slug );
 
+				if ( $theme->exists() && ! $this->is_real_update( $theme->get( 'Version' ), $theme_data['new_version'] ) ) {
+					continue;
+				}
+
 				$updates[] = array(
 					'type'            => 'theme',
 					'slug'            => $theme_slug,
@@ -167,6 +175,24 @@ class WBoard_Connector_Collector {
 		}
 
 		return $updates;
+	}
+
+	/**
+	 * Indique si une MAJ du transient est réelle.
+	 *
+	 * Certains updaters tiers (GitHub notamment) laissent l'entrée dans le
+	 * transient après la MAJ, avec new_version égale à la version installée.
+	 *
+	 * @param string $current_version Version installée.
+	 * @param string $new_version     Version proposée.
+	 * @return bool True si la version proposée est strictement supérieure.
+	 */
+	private function is_real_update( $current_version, $new_version ) {
+		if ( '' === (string) $current_version || '' === (string) $new_version ) {
+			return true;
+		}
+
+		return version_compare( ltrim( $new_version, 'vV' ), ltrim( $current_version, 'vV' ), '>' );
 	}
 
 	/**
